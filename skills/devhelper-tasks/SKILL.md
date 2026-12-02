@@ -107,7 +107,7 @@ Filtrar en `obs-cli` los `status=open` y devolver títulos agrupados por proyect
 
 - `project:` como ruta sin `[[ ]]` o sin cerrar comillas → va al panel «Notas con problemas».
 - `status` ausente → añadir `status: open` con `property:set`.
-- YAML con sangría de tabulador en vez de espacios → `js-yaml.load` falla; rehacer sin tabs.
+- YAML con sangría de tabulador en vez de espacios → el parser YAML falla; rehacer sin tabs.
 
 ## Ejemplos YAML
 

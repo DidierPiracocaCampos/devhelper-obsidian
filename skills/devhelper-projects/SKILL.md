@@ -62,8 +62,14 @@ La prop opcional `path` del hub es la carpeta del proyecto en disco. Si es un
 repo git, el «centro de datos» del dashboard muestra su rama actual (lee
 `<path>/.git/HEAD`, sólo escritorio) cuando el proyecto está seleccionado.
 
+El nombre de la prop es configurable (ajuste «Propiedad con la carpeta del
+repo», clave `repoPathProperty` en `data.json`, por defecto `path`): léelo de
+`.obsidian/plugins/devhelper-dashboard/data.json` antes de escribir. La
+plantilla `proyecto.md` trae `path:` vacío y el formulario «Nuevo proyecto»
+tiene el campo opcional «Carpeta del repo».
+
 ```bash
-obsidian property:set path="<projectsFolder>/<título>.md" name="path" value="D:\proyects\<carpeta>"
+obsidian property:set path="<projectsFolder>/<título>.md" name="<repoPathProperty>" value="D:\proyects\<carpeta>"
 ```
 
 ## Receta: listar proyectos

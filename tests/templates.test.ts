@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import yaml from "js-yaml";
+import { loadYaml } from "../src/domain/yaml";
 import {
   DEFAULT_TEMPLATE_CONTENT,
   FIXED_TEMPLATE_PROPERTIES,
@@ -37,6 +37,13 @@ describe("DEFAULT_TEMPLATE_CONTENT", () => {
       const result = validateTemplate(content, kind);
       expect(result, `seeded ${kind} template must be valid`).toBeNull();
     }
+  });
+
+  it("la plantilla de proyecto trae `path:` vacío (carpeta del repo)", () => {
+    const sliced = sliceFrontmatter(DEFAULT_TEMPLATE_CONTENT.project);
+    if (sliced.kind !== "ok") throw new Error("la plantilla de proyecto no tiene frontmatter");
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
+    expect(parsed).toHaveProperty("path", null);
   });
 });
 
@@ -97,7 +104,7 @@ describe("applyTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.created).toBe("2026-01-15");
     // type stays intact
     expect(parsed.type).toBe("project");
@@ -116,7 +123,7 @@ describe("applyTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.project).toBe("[[Projects/Web]]");
     expect(parsed.type).toBe("task");
     expect(parsed.created).toBe("2026-02-20");
@@ -145,7 +152,7 @@ describe("applyTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.extra).toBe("hello");
     expect(parsed.created).toBe("2026-03-01");
   });
@@ -169,7 +176,7 @@ describe("noteTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.project).toBe("[[Projects/Web]]");
     expect(parsed.type).toBe("note");
     expect(parsed.created).toBe("2026-02-20");
@@ -227,7 +234,7 @@ describe("calendarEventTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.created).toBe("2026-10-19");
     expect(parsed.type).toBe("calendar-event");
     expect(parsed.kind).toBe("evento");
@@ -254,7 +261,7 @@ describe("calendarEventTemplate", () => {
     expect(sliced.kind).toBe("ok");
     if (sliced.kind !== "ok") return;
 
-    const parsed = yaml.load(sliced.yaml) as Record<string, unknown>;
+    const parsed = loadYaml(sliced.yaml) as Record<string, unknown>;
     expect(parsed.project).toBeUndefined();
   });
 });

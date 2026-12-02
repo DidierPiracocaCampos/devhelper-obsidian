@@ -1519,6 +1519,51 @@ describe("ProjectTaskRepository", () => {
   // returns the hub path)
   // -------------------------------------------------------------------------
 
+  describe("setProjectRepoPath", () => {
+    const hub = [
+      "---",
+      "type: project",
+      "status: active",
+      'created: "2026/01/15"',
+      "tags: []",
+      "description:",
+      "client:",
+      "owner: alice",
+      "---",
+      "# Web",
+      "",
+      "Cuerpo intacto.",
+    ].join("\n");
+
+    it("escribe la carpeta en la propiedad configurada y preserva el resto", async () => {
+      const fake = createFakeVault();
+      const hubPath = "Projects/Web/Web.md";
+      seedFile(fake, hubPath, hub);
+      const repo = makeRepo(fake);
+
+      await repo.setProjectRepoPath(hubPath, "repo", "  D:/code/web  ");
+
+      const data = await repo.load();
+      const project = data.projects.find((p) => p.path === hubPath)!;
+      expect(project.properties.repo).toBe("D:/code/web");
+      expect(project.properties.path).toBeUndefined();
+      const updated = fake.files.get(hubPath)!;
+      expect(updated).toMatch(/owner: alice/);
+      expect(updated).toMatch(/Cuerpo intacto./);
+    });
+
+    it("vacío o null borra la propiedad", async () => {
+      const fake = createFakeVault();
+      const hubPath = "Projects/Web/Web.md";
+      seedFile(fake, hubPath, hub);
+      const repo = makeRepo(fake);
+      await repo.setProjectRepoPath(hubPath, "path", "D:/code/web");
+      await repo.setProjectRepoPath(hubPath, "path", "   ");
+      const data = await repo.load();
+      expect(data.projects.find((p) => p.path === hubPath)!.properties.path).toBeUndefined();
+    });
+  });
+
   describe("setProjectFavorite", () => {
     it("addsMissingPropPreservingRest", async () => {
       const fake = createFakeVault();

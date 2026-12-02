@@ -13,6 +13,12 @@ export interface PluginSettings {
   credentialLockTimeoutMinutes: number;
   buttonsFolder: string;
   allowButtonScripts: boolean;
+  /**
+   * Propiedad del hub de proyecto con la carpeta del repo en disco (para
+   * mostrar la rama git). Configurable porque cada usuario la llama a su
+   * manera (`path`, `repo`, `ruta`…).
+   */
+  repoPathProperty: string;
   credSaltB64?: string;
   credVerifier?: string;
 }
@@ -25,7 +31,35 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   credentialLockTimeoutMinutes: 15,
   buttonsFolder: "Botones",
   allowButtonScripts: false,
+  repoPathProperty: "path",
 };
+
+/** Propiedades que el plugin ya usa con otro significado en el hub. */
+const RESERVED_PROPERTIES = new Set([
+  "type",
+  "status",
+  "created",
+  "tags",
+  "description",
+  "client",
+  "favorite",
+  "project",
+  "isGeneral",
+]);
+
+/**
+ * Normaliza el nombre de una propiedad de frontmatter escrito por el
+ * usuario: recorta espacios; vacío, con `:`, `#` o saltos de línea, o una
+ * propiedad reservada del plugin → `fallback`. Nunca lanza.
+ */
+export function normalizePropertyName(name: unknown, fallback: string): string {
+  if (typeof name !== "string") return fallback;
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return fallback;
+  if (/[:#\r\n]/.test(trimmed)) return fallback;
+  if (RESERVED_PROPERTIES.has(trimmed)) return fallback;
+  return trimmed;
+}
 
 /**
  * Normalize a user-supplied folder path into a vault-relative path.
@@ -103,6 +137,10 @@ export function mergePluginSettings(
     projectsFolder,
     buttonsFolder,
     allowButtonScripts: stored?.allowButtonScripts === true,
+    repoPathProperty: normalizePropertyName(
+      stored?.repoPathProperty,
+      defaults.repoPathProperty,
+    ),
     templatesFolder,
     calendarFolder: folder("calendarFolder"),
     calendarTemplatesFolder: folder("calendarTemplatesFolder"),

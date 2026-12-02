@@ -19,11 +19,11 @@
  *    or any extra user-defined properties.
  *
  * The module is intentionally framework-free: no `obsidian` imports.
- * `js-yaml` is used to parse and re-emit the YAML between frontmatter
+ * `loadYaml`/`dumpYaml` (src/domain/yaml.ts) are used to parse and re-emit the YAML between frontmatter
  * markers; everything else is string handling.
  */
 
-import yaml from "js-yaml";
+import { dumpYaml, loadYaml } from "./yaml";
 import { sliceFrontmatter } from "./frontmatter";
 
 // ---------------------------------------------------------------------------
@@ -81,6 +81,7 @@ export const DEFAULT_TEMPLATE_CONTENT: Record<TemplateKind, string> = {
     "tags: []",
     "description:",
     "client:",
+    "path:",
     "---",
     "",
     "## Tareas",
@@ -147,7 +148,7 @@ export interface TemplateValues {
  * Failure modes, in order:
  *  1. Missing frontmatter (no leading `---`).
  *  2. Unclosed frontmatter (leading `---` without a closing one).
- *  3. Broken YAML (js-yaml throws).
+ *  3. Broken YAML (the parser throws).
  *  4. Wrong `type` literal for the kind.
  *  5. A fixed property missing from the frontmatter.
  */
@@ -165,7 +166,7 @@ export function validateTemplate(
 
   let parsed: unknown;
   try {
-    parsed = yaml.load(sliced.yaml);
+    parsed = loadYaml(sliced.yaml);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return `Frontmatter con YAML inválido: ${detail}.`.trim();
@@ -223,7 +224,7 @@ export function applyTemplate(
 
   let parsed: unknown;
   try {
-    parsed = yaml.load(sliced.yaml);
+    parsed = loadYaml(sliced.yaml);
   } catch {
     return content;
   }
@@ -241,7 +242,7 @@ export function applyTemplate(
     properties.project = values.projectLink;
   }
 
-  const dumped = yaml.dump(properties, { lineWidth: -1 });
+  const dumped = dumpYaml(properties);
   return `---\n${dumped}---\n${sliced.body}`;
 }
 

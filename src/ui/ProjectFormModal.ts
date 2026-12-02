@@ -8,6 +8,8 @@ import { App, Modal, Setting } from "obsidian";
 export interface ProjectFormPayload {
   title: string;
   path?: string;
+  /** Carpeta del repo en disco (sólo al crear; opcional). */
+  repoPath?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export class ProjectFormModal extends Modal {
   private readonly onSubmit: (payload: ProjectFormPayload) => void | Promise<void>;
 
   private titleInput!: HTMLInputElement;
+  private repoInput: HTMLInputElement | null = null;
   private errorEl!: HTMLElement;
 
   constructor(
@@ -66,6 +69,17 @@ export class ProjectFormModal extends Modal {
       });
     titleField.setClass("devhelper-form-row");
 
+    if (this.mode === "create") {
+      new Setting(form)
+        .setName("Carpeta del repo (opcional)")
+        .setDesc("Ruta del repositorio en disco; el dashboard mostrará su rama git.")
+        .addText((text) => {
+          text.setPlaceholder("D:/code/mi-proyecto");
+          this.repoInput = text.inputEl;
+        })
+        .setClass("devhelper-form-row");
+    }
+
     this.errorEl = form.createEl("p", {
       cls: "devhelper-form-error",
       attr: { role: "alert" },
@@ -96,8 +110,10 @@ export class ProjectFormModal extends Modal {
       return;
     }
     this.hideError();
+    const repoPath = this.repoInput?.value.trim() ?? "";
     const payload: ProjectFormPayload = {
       title,
+      ...(repoPath !== "" ? { repoPath } : {}),
       ...(this.initial.path !== undefined
         ? { path: this.initial.path }
         : {}),

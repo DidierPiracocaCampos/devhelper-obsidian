@@ -27,7 +27,7 @@
  *    and are NOT scanned as project folders.
  */
 
-import yaml from "js-yaml";
+import { dumpYaml, loadYaml } from "../domain/yaml";
 import { BASES_FOLDER, buildBases } from "../domain/bases";
 import { sliceFrontmatter } from "../domain/frontmatter";
 import {
@@ -535,7 +535,7 @@ export class ProjectTaskRepository {
     }
     let parsed: unknown;
     try {
-      parsed = yaml.load(sliced.yaml);
+      parsed = loadYaml(sliced.yaml);
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       return `La plantilla '${fileName}' tiene YAML inválido: ${detail}.`;
@@ -867,6 +867,24 @@ export class ProjectTaskRepository {
     await this.adapter.trash(ref);
   }
 
+  /**
+   * Guarda (o borra con `null`/vacío) la carpeta del repo en la propiedad
+   * `key` del hub (la configurada en `repoPathProperty`). Sólo toca esa
+   * propiedad, como el resto de mutaciones.
+   */
+  async setProjectRepoPath(
+    path: string,
+    key: string,
+    dir: string | null,
+  ): Promise<void> {
+    const value = dir?.trim() ?? "";
+    const ref = { path, basename: basenameOf(path) };
+    await this.adapter.processFrontMatter(ref, (frontmatter) => {
+      if (value === "") delete frontmatter[key];
+      else frontmatter[key] = value;
+    });
+  }
+
   async setProjectFavorite(path: string, favorite: boolean): Promise<void> {
     const ref = { path, basename: basenameOf(path) };
     await this.adapter.processFrontMatter(ref, (frontmatter) => {
@@ -1187,7 +1205,7 @@ export class ProjectTaskRepository {
     }
     let parsed: unknown;
     try {
-      parsed = yaml.load(sliced.yaml);
+      parsed = loadYaml(sliced.yaml);
     } catch {
       return [];
     }
@@ -1433,7 +1451,7 @@ export class ProjectTaskRepository {
 
     let parsed: unknown;
     try {
-      parsed = yaml.load(sliced.yaml);
+      parsed = loadYaml(sliced.yaml);
     } catch {
       return stamped;
     }
@@ -1473,7 +1491,7 @@ export class ProjectTaskRepository {
       props.project = wrapWikilink(inner);
     }
 
-    const dumped = yaml.dump(props, { lineWidth: -1 });
+    const dumped = dumpYaml(props);
     const body = input.body ?? sliced.body;
     return `---\n${dumped}---\n${body}`;
   }
@@ -1706,7 +1724,7 @@ function wrapWikilink(inner: string): string {
  * surrounding `[[…]]` wikilink brackets if present) or `null` when the
  * note has no frontmatter, no `project` key, or an unparseable block.
  *
- * Uses the same `js-yaml` parser that `parseProjectTaskNote` uses so
+ * Uses the same YAML parser (`loadYaml`) that `parseProjectTaskNote` uses so
  * the rename flow accepts hand-written values the regex probe would
  * have missed (multi-line folded scalars, unquoted flow forms, etc.).
  */
@@ -1715,7 +1733,7 @@ function extractProjectWikilink(content: string): string | null {
   if (sliced.kind !== "ok") return null;
   let parsed: unknown;
   try {
-    parsed = yaml.load(sliced.yaml);
+    parsed = loadYaml(sliced.yaml);
   } catch {
     return null;
   }

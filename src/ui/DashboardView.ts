@@ -145,6 +145,11 @@ export class DashboardView extends ItemView {
     private readonly buttonDeps: ToolbarButtonDeps,
     private readonly systemSource: SystemSource | null = null,
     private readonly readBranch: BranchReader | null = null,
+    /**
+     * Propiedad del hub con la carpeta del repo. Getter: la pestaña de
+     * ajustes sustituye el objeto de ajustes del plugin al guardar.
+     */
+    private readonly repoPathProperty: () => string = () => "path",
   ) {
     super(leaf);
     // The plugin's `app` field is already set by `super(leaf)`.
@@ -181,7 +186,7 @@ export class DashboardView extends ItemView {
     if (this.selection.kind !== "project") return null;
     const path = this.selection.path;
     const project = this.lastProjects.find((p) => p.path === path);
-    const dir = project?.properties.path;
+    const dir = project?.properties[this.repoPathProperty()];
     return typeof dir === "string" && dir.trim() !== "" ? dir.trim() : null;
   }
 
@@ -2048,6 +2053,13 @@ export class DashboardView extends ItemView {
       onSubmit: async (payload) => {
         try {
           const hubPath = await this.repository.createProject(payload.title);
+          if (payload.repoPath) {
+            await this.repository.setProjectRepoPath(
+              hubPath,
+              this.repoPathProperty(),
+              payload.repoPath,
+            );
+          }
           // The picker flow (Task 4): a freshly created project is
           // automatically promoted to favorites and selected so the
           // user lands on it instead of staring at "Todos".

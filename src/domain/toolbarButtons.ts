@@ -3,7 +3,7 @@
  * barra). No `obsidian` imports; never throws.
  */
 
-import yaml from "js-yaml";
+import { loadYaml } from "./yaml";
 import { sliceFrontmatter } from "./frontmatter";
 import type { DashboardIssue, NoteSnapshot } from "./types";
 
@@ -105,7 +105,7 @@ export function parseToolbarButton(note: NoteSnapshot): ParsedToolbarButton {
 
   let fm: unknown;
   try {
-    fm = yaml.load(sliced.yaml);
+    fm = loadYaml(sliced.yaml);
   } catch {
     return { kind: "ignored" };
   }

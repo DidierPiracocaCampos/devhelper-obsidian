@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   applySettingsEdit,
   mergePluginSettings,
+  normalizePropertyName,
   normalizeVaultFolderPath,
   type PluginSettings,
 } from "../src/settings";
@@ -256,5 +257,25 @@ describe("settings", () => {
       expect(out.credSaltB64).toBeUndefined();
       expect(out.credVerifier).toBeUndefined();
     });
+  });
+});
+
+describe("repoPathProperty", () => {
+  it("por defecto es «path»", () => {
+    expect(DEFAULT_SETTINGS.repoPathProperty).toBe("path");
+    expect(mergePluginSettings(DEFAULT_SETTINGS, {}).repoPathProperty).toBe("path");
+  });
+
+  it("conserva un nombre propio recortado", () => {
+    expect(
+      mergePluginSettings(DEFAULT_SETTINGS, { repoPathProperty: "  repo " }).repoPathProperty,
+    ).toBe("repo");
+  });
+
+  it("rechaza vacíos, caracteres de YAML y propiedades reservadas", () => {
+    for (const bad of ["", "   ", "a:b", "#x", "a\nb", "type", "status", "favorite", 42]) {
+      expect(normalizePropertyName(bad, "path")).toBe("path");
+    }
+    expect(normalizePropertyName("ruta-repo", "path")).toBe("ruta-repo");
   });
 });

@@ -298,7 +298,7 @@ export class DataCenterWidget {
   private loop = (): void => {
     this.rafId = window.requestAnimationFrame(this.loop);
     // Pausa: pestaña oculta, hoja no visible o fuera del DOM.
-    if (document.hidden || !this.el.isConnected || this.el.offsetParent === null) return;
+    if (activeDocument.hidden || !this.el.isConnected || this.el.offsetParent === null) return;
     if (this.reducedMotion) return;
     this.draw(true);
   };

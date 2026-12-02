@@ -5,7 +5,7 @@
  * Responsibilities:
  *  1. Slice a leading `---\n...\n---\n` frontmatter block out of the
  *     note content (without modifying the body).
- *  2. Hand the YAML between the markers to `js-yaml.load` (single
+ *  2. Hand the YAML between the markers to `loadYaml` (single
  *     document; throws on parse errors are caught and converted to
  *     issues).
  *  3. Validate the resulting object against the V2 schema and return
@@ -26,7 +26,7 @@
  * `resolveProject` callback.
  */
 
-import yaml from "js-yaml";
+import { loadYaml } from "./yaml";
 import { sliceFrontmatter } from "./frontmatter";
 import { extractDescription } from "./description";
 import { ENCRYPTED_PREFIX, isEncryptedValue } from "./credentialsCrypto";
@@ -89,7 +89,7 @@ export function parseProjectTaskNote(
 
   let parsed: unknown;
   try {
-    parsed = yaml.load(sliced.yaml);
+    parsed = loadYaml(sliced.yaml);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return issue(
@@ -173,7 +173,7 @@ export function parseCredentialsNote(note: NoteSnapshot): ParsedNote {
 
   let parsed: unknown;
   try {
-    parsed = yaml.load(sliced.yaml);
+    parsed = loadYaml(sliced.yaml);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return issue(

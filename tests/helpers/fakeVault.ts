@@ -1,4 +1,4 @@
-import yaml from "js-yaml";
+import { dumpYaml, loadYaml } from "../../src/domain/yaml";
 import type { VaultAdapter, VaultNoteRef } from "../../src/data/VaultAdapter";
 
 export interface FakeVaultState {
@@ -67,11 +67,11 @@ export function createFakeVault(): FakeVaultState & VaultAdapter {
       const normalized = content.replace(/\r\n/g, "\n");
       const match = /^---\n([\s\S]*?)\n---(\n[\s\S]*)?$/.exec(normalized);
       const fm = match
-        ? ((yaml.load(match[1]) as Record<string, unknown> | null) ?? {})
+        ? ((loadYaml(match[1]) as Record<string, unknown> | null) ?? {})
         : {};
       const body = match ? (match[2] ?? "") : normalized;
       update(fm);
-      files.set(note.path, `---\n${yaml.dump(fm).trimEnd()}\n---${body}`);
+      files.set(note.path, `---\n${dumpYaml(fm).trimEnd()}\n---${body}`);
     },
     resolveLink() {
       return null;

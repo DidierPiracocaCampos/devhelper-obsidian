@@ -1,13 +1,13 @@
 /**
  * Verifica que el frontmatter YAML de cada skill (en `src/skills/` y en su
- * espejo de release `skills/`) parsea con `js-yaml.load`. Si alguna es
+ * espejo de release `skills/`) parsea con un parser YAML estricto (`yaml`). Si alguna es
  * inválida (el bug que rompió T3-T10 a mitad del SDD) falla y muestra qué.
  *
  * También exige `name` y `description` como string en cada frontmatter.
  */
 import fs from "node:fs";
 import path from "node:path";
-import yaml from "js-yaml";
+import { parse as loadYaml } from "yaml";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "vitest";
 
@@ -33,7 +33,8 @@ function* walk(dir) {
 
 function readFrontmatter(file) {
   const txt = fs.readFileSync(file, "utf8");
-  const m = txt.match(/^---\n([\s\S]+?)\n---/);
+  // Acepta CRLF: con core.autocrlf=true Git reescribe los saltos al hacer checkout.
+  const m = txt.match(/^---\r?\n([\s\S]+?)\r?\n---/);
   if (!m) throw new Error("NO FRONTMATTER");
   return { yaml: m[1], body: txt.slice(m[0].length) };
 }
@@ -46,7 +47,7 @@ test("frontmatter YAML es válido en src/skills y skills/", () => {
       const { yaml: fm } = readFrontmatter(file);
       let parsed;
       try {
-        parsed = yaml.load(fm);
+        parsed = loadYaml(fm);
       } catch (e) {
         throw new Error(`YAML inválido en ${rel}: ${e.message}`);
       }

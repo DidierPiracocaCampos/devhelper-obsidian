@@ -27,7 +27,7 @@ Cuando el disparador sea específico, **carga la skill hija**:
 
 ## Modelo de datos (universal)
 
-- **Frontmatter YAML**, `---` en la primera línea, parser `js-yaml.load`.
+- **Frontmatter YAML**, `---` en la primera línea, parser YAML estricto (paquete `yaml`).
 - Una sola prop `type` por nota. Props desconocidas se preservan intactas.
 - El cuerpo Markdown del usuario se conserva siempre.
 - **Carpetas configurables** — leer SIEMPRE con:

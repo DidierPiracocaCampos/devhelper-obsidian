@@ -48,16 +48,19 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
 - `src/settings.ts` — `PluginSettings`, `DEFAULT_SETTINGS = { projectsFolder: "Projects",
   templatesFolder: "Plantillas", calendarFolder: "Calendario",
   calendarTemplatesFolder: "Plantillas/Calendario", buttonsFolder: "Botones",
-  allowButtonScripts: false, credentialLockTimeoutMinutes: 15 }`, y
+  allowButtonScripts: false, credentialLockTimeoutMinutes: 15, repoPathProperty: "path" }`,
+  `normalizePropertyName(name, fallback)` (nombre de prop: vacío, `:`, `#`, saltos o
+  reservada → fallback) y
   `normalizeVaultFolderPath(path, fallback): string`. La
   normalización RECHAZA rutas absolutas, letras de unidad y `..` ANTES de trim barras.
   `mergePluginSettings(defaults, stored)` conserva el material clave de credenciales
   (`credSaltB64` / `credVerifier`) al persistir: la pestaña de ajustes sólo edita las
   cinco carpetas + el timeout + el interruptor de botones, y un merge ingenuo borraría la sal y el verificador del
-  `data.json` (bloqueando todas las credenciales). `data.json` guarda por tanto nueve
+  `data.json` (bloqueando todas las credenciales). `data.json` guarda por tanto diez
   claves: `projectsFolder`, `templatesFolder`, `calendarFolder`,
   `calendarTemplatesFolder`, `buttonsFolder`, `allowButtonScripts` (booleano, default
-  `false`; no booleano → `false`), `credentialLockTimeoutMinutes`,
+  `false`; no booleano → `false`), `credentialLockTimeoutMinutes`, `repoPathProperty`
+  (prop del hub con la carpeta del repo para la rama git del centro de datos),
   `credSaltB64` (sal PBKDF2 en base64, una por vault) y `credVerifier` (testigo cifrado
   de la maestra, `devhelper-ok`). Nunca edites `credSaltB64`/`credVerifier` a mano. `applySettingsEdit` aplica
   una edición de ajustes preservando ese material clave.
@@ -69,6 +72,17 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   de botones, toggle «Permitir botones con código» (`allowButtonScripts`), lista de
   botones detectados (toggle `enabled` + «Abrir») y «Crear botón» (copia
   `<templatesFolder>/boton.md`, `DEFAULT_BUTTON_TEMPLATE` si falta).
+  Implementa `getSettingDefinitions()` (API declarativa de Obsidian ≥ 1.13, para la
+  búsqueda de ajustes) con filas `render` que reutilizan los mismos `configure*`;
+  `display()` queda como respaldo para < 1.13 (`minAppVersion` 1.9.0). Las carpetas
+  NO usan `control: text` declarativo porque guarda en cada tecla (crearía carpetas
+  basura); la lista de botones va dentro del `infoEl` de su fila (al llamar a
+  `render` la fila aún no está en el DOM).
+- Módulos de Node en `main.ts` (`os`, `fs`, `path`, `child_process`): cada
+  `require()` va DENTRO de `if (Platform.isDesktopApp && !Platform.isMobile)` + try/catch,
+  la forma que la revisión de community.obsidian.md (`obsidianmd/no-nodejs-modules`)
+  acepta. No añadas `eslint-disable` para `no-require-imports` (el lint los marca
+  como directivas sin uso).
 - Botones de la barra (scripts de usuario): `src/domain/toolbarButtons.ts`
   (`parseToolbarButton` puro, nunca lanza; `type: toolbar-button` con `label`, `icon`
   Lucide default `square-terminal`, `order`, `enabled`; acción directa = primer bloque
@@ -102,7 +116,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   (opcional para no romper constructores existentes).
 - `src/domain/parseNote.ts` — `parseProjectTaskNote(note, resolveProject): ParsedNote`.
   Devuelve siempre un `ParsedNote` discriminado; **nunca lanza**. Errores → `kind: "issue"`.
-  Usa `js-yaml.load` y la portada `---` debe ser la PRIMERA línea. Acepta también
+  Usa `loadYaml` (`src/domain/yaml.ts`, paquete `yaml` con la etiqueta `timestamp`: fechas sin comillas llegan como `Date`) y la portada `---` debe ser la PRIMERA línea. Acepta también
   `type: note` (sólo `project` + `created`), `type: credentials` (lista de entradas con
   `service` obligatorio; `password` en claro o `enc:v1:…`, nunca mezcla corrupta que tumbe
   el resto: las entradas malformadas van a `entryIssues` y las válidas se conservan) y
@@ -214,7 +228,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   `migratePlaintextCredentials` devuelve **`Promise<number>`** (entradas migradas).
   El resto de mutaciones devuelven **`Promise<void>`**. `renameProject` actualiza la
   prop `project` de las tareas afectadas aunque Obsidian tenga auto-link-update
-  desactivado (lee la nota raw, parsea con `js-yaml`, compara, y reescribe sólo esa
+  desactivado (lee la nota raw, parsea con `loadYaml`, compara, y reescribe sólo esa
   prop con `processFrontMatter`). `setProjectFavorite(path, favorite)` opera sólo sobre
   la prop `favorite` y nunca toca el cuerpo ni otras props. Además: notas simples
   (`createNote` / `renameNote` / `deleteNote`, esta última a la papelera como las tareas);
@@ -369,9 +383,9 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   zoom, sin pista `Ctrl+K`) e `.is-phone` (filas en línea del modal apiladas; los
   modales no viven en la hoja y no les llega el contenedor).
 
-## Tests (`tests/`) — 360 en total, todos en verde
+## Tests (`tests/`) — 366 en total, todos en verde
 
-- `tests/settings.test.ts` — 26 tests (normalización de carpetas —incluidas las de
+- `tests/settings.test.ts` — 29 tests (normalización de carpetas —incluidas las de
   calendario y `buttonsFolder`—, `allowButtonScripts` + preservación del material clave `credSaltB64`/`credVerifier` en
   `mergePluginSettings`).
 - `tests/parseNote.test.ts` — 60 tests con casos específicos por modo de error, la
@@ -408,13 +422,13 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
 - `tests/pixelFont.test.ts` — 4 tests de la fuente de píxeles 4×6.
 - `tests/upcomingOccurrences.test.ts` — 3 tests (orden y cruce de año, `done` y
   límite, recurrencias).
-- `tests/templates.test.ts` — 16 tests; cubre validación y aplicación de plantillas,
+- `tests/templates.test.ts` — 17 tests; cubre validación y aplicación de plantillas,
   incluida `calendar-event` (`evento.md`, propiedades fijas y estampado de `created`).
 - `tests/credentialsCrypto.test.ts` — 8 tests (formato `enc:v1`, round-trip AES-GCM,
   verificador, errores en español ante blob corrupto o clave errónea).
 - `tests/CredentialSession.test.ts` — 8 tests (unlock/lock, timeout con fake timers,
   `touch`, `onExpire`, contraseña incorrecta sin dejar clave).
-- `tests/ProjectTaskRepository.test.ts` — 64 tests con un `VaultAdapter` falso en
+- `tests/ProjectTaskRepository.test.ts` — 66 tests con un `VaultAdapter` falso en
   memoria. Cubre sanitize, disambiguate, propiedades y cuerpo preservados, renombrado
   que actualiza tareas, edición manual round-tripped, `setProjectFavorite` aislado,
   `createProject` devolviendo el hub path y promoción automática del recién creado,
@@ -475,7 +489,7 @@ crea `src/skills/devhelper-<área>/SKILL.md` y enlázalo desde
 
 **Reglas críticas para el frontmatter de las skills**: la `description:` debe
 ir entrecomillada con `"` si contiene `: ` (colon + espacio dentro de
-backticks). `js-yaml.load` rechaza escalares sin entrecomillar con esa forma.
+backticks). El parser YAML (`yaml`, y también `js-yaml` de los harnesses) rechaza escalares sin entrecomillar con esa forma.
 El `description` es además donde el harness decide si carga la skill, así que
 un fallo de parseo inutiliza la skill.
 
@@ -524,7 +538,7 @@ un fallo de parseo inutiliza la skill.
 
 ```bash
 npm run typecheck   # debe quedar limpio
-npm test            # 360/360 verde
+npm test            # 366/366 verde
 npm run build       # emite main.js
 git status --short  # ver qué se va a commitear
 ```

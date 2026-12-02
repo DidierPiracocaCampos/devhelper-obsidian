@@ -121,6 +121,7 @@ export default class DevHelperDashboardPlugin extends Plugin {
           },
           systemSource,
           branchReader,
+          () => this.settings.repoPathProperty,
         ),
     );
 
@@ -320,66 +321,74 @@ export default class DevHelperDashboardPlugin extends Plugin {
 /** Time window (in ms) used to coalesce bursty vault events. */
 const DEBOUNCE_MS = 250;
 
-/**
- * `child_process.exec` sólo en escritorio. En móvil, y también con la
- * emulación móvil de Obsidian en escritorio (donde `isDesktopApp` sigue a
- * `true` pero `require` de paquetes Node lanza), devuelve `undefined`: los
- * botones pierden `ctx.run` pero el plugin carga igual.
+/*
+ * Módulos de Node (sólo escritorio). Cada `require()` va DENTRO de
+ * `if (Platform.isDesktopApp && !Platform.isMobile)`: es la forma que la
+ * revisión de community.obsidian.md (obsidianmd/no-nodejs-modules) reconoce
+ * como protegida. El try/catch cubre la emulación móvil de Obsidian en
+ * escritorio, donde `isDesktopApp` sigue a `true` pero `require` lanza.
  */
+
 /**
- * Módulo `os` de Node para el «centro de datos» (CPU/RAM). Mismas guardas
- * que `loadChildProcessExec`: en móvil o emulación móvil devuelve `null` y
- * el widget sólo muestra hora + notas.
+ * Módulo `os` para el «centro de datos» (CPU/RAM/uptime). En móvil devuelve
+ * `null` y el widget sólo muestra hora + notas.
  */
 function loadOsModule(): SystemSource | null {
-  if (!Platform.isDesktopApp || Platform.isMobile) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- os sólo existe en escritorio: se carga detrás de Platform.isDesktopApp y nunca en móvil.
-    return require("os") as SystemSource;
-  } catch {
-    return null;
+  if (Platform.isDesktopApp && !Platform.isMobile) {
+    try {
+      return require("os") as SystemSource;
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
 /**
  * Lector de la rama git para el «centro de datos»: lee `<dir>/.git/HEAD`
  * con `fs` (sin lanzar `git`). Si `.git` es un fichero (worktree/submódulo)
- * sigue su `gitdir:`. Sólo escritorio; en móvil devuelve `null`.
+ * sigue su `gitdir:`. En móvil devuelve `null`.
  */
 function loadBranchReader(): BranchReader | null {
-  if (!Platform.isDesktopApp || Platform.isMobile) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- fs/path sólo existen en escritorio: se cargan detrás de Platform.isDesktopApp y nunca en móvil.
-    const fs = require("fs") as typeof import("fs");
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- ídem.
-    const nodePath = require("path") as typeof import("path");
-    return async (dir) => {
-      try {
-        const dotGit = nodePath.join(dir, ".git");
-        const stat = await fs.promises.stat(dotGit);
-        let gitDir = dotGit;
-        if (stat.isFile()) {
-          const target = parseGitDirFile(await fs.promises.readFile(dotGit, "utf8"));
-          if (target === null) return null;
-          gitDir = nodePath.resolve(dir, target);
+  if (Platform.isDesktopApp && !Platform.isMobile) {
+    try {
+      const fs = require("fs") as typeof import("fs");
+      const nodePath = require("path") as typeof import("path");
+      return async (dir) => {
+        try {
+          const dotGit = nodePath.join(dir, ".git");
+          const stat = await fs.promises.stat(dotGit);
+          let gitDir = dotGit;
+          if (stat.isFile()) {
+            const target = parseGitDirFile(await fs.promises.readFile(dotGit, "utf8"));
+            if (target === null) return null;
+            gitDir = nodePath.resolve(dir, target);
+          }
+          const head = await fs.promises.readFile(nodePath.join(gitDir, "HEAD"), "utf8");
+          return parseGitHead(head);
+        } catch {
+          return null;
         }
-        const head = await fs.promises.readFile(nodePath.join(gitDir, "HEAD"), "utf8");
-        return parseGitHead(head);
-      } catch {
-        return null;
-      }
-    };
-  } catch {
-    return null;
+      };
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
+/**
+ * `child_process.exec` para `ctx.run` de los botones. En móvil (o emulación
+ * móvil) devuelve `undefined`: los botones pierden `ctx.run` pero el plugin
+ * carga igual.
+ */
 function loadChildProcessExec(): ExecFn | undefined {
-  if (!Platform.isDesktopApp || Platform.isMobile) return undefined;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- child_process sólo existe en escritorio: se carga detrás de Platform.isDesktopApp y nunca en móvil.
-    return (require("child_process") as { exec: ExecFn }).exec;
-  } catch {
-    return undefined;
+  if (Platform.isDesktopApp && !Platform.isMobile) {
+    try {
+      return (require("child_process") as { exec: ExecFn }).exec;
+    } catch {
+      return undefined;
+    }
   }
+  return undefined;
 }
