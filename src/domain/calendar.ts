@@ -395,3 +395,40 @@ export function presentCalendar(
     counts,
   };
 }
+
+/**
+ * Próximas ocurrencias abiertas desde `today` (incluido) durante `days`
+ * días, en orden cronológico y, dentro de cada día, con el orden de
+ * `presentCalendar`. Devuelve como mucho `limit`. Puro, nunca lanza.
+ * Lo usa la agenda del mini-calendario del dashboard.
+ */
+export function upcomingOccurrences(
+  events: CalendarEventRecord[],
+  today: Date,
+  days: number,
+  limit: number,
+): CalendarOccurrence[] {
+  const byMonth = new Map<string, Map<string, CalendarOccurrence[]>>();
+  const out: CalendarOccurrence[] = [];
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  for (let i = 0; i < days && out.length < limit; i++) {
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth() + 1;
+    const key = `${year}-${month}`;
+    let map = byMonth.get(key);
+    if (map === undefined) {
+      map = expandOccurrences(events, year, month);
+      byMonth.set(key, map);
+    }
+    const iso = `${year}-${String(month).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`;
+    const dayItems = (map.get(iso) ?? [])
+      .filter((o) => o.event.status !== "done")
+      .sort(compareOccurrences);
+    for (const item of dayItems) {
+      if (out.length >= limit) break;
+      out.push(item);
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return out;
+}

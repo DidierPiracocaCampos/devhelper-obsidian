@@ -10,6 +10,11 @@ import {
   DashboardView,
   VIEW_TYPE_DEVHELPER_DASHBOARD,
 } from "./ui/DashboardView";
+import type {
+  BranchReader,
+  SystemSource,
+} from "./ui/dataCenter/DataCenterWidget";
+import { parseGitDirFile, parseGitHead } from "./domain/gitBranch";
 import {
   CalendarView,
   VIEW_TYPE_DEVHELPER_CALENDAR,
@@ -60,6 +65,8 @@ export default class DevHelperDashboardPlugin extends Plugin {
     const vaultAdapter = this.app.vault.adapter;
     const execImpl = loadChildProcessExec();
     const canExec = execImpl !== undefined;
+    const systemSource = loadOsModule();
+    const branchReader = loadBranchReader();
     const buttonExec = createShellExec({
       isDesktop: canExec,
       defaultCwd:
@@ -112,6 +119,8 @@ export default class DevHelperDashboardPlugin extends Plugin {
             exec: buttonExec,
             refresh: () => this.scheduleDashboardRefresh(),
           },
+          systemSource,
+          branchReader,
         ),
     );
 
@@ -317,6 +326,54 @@ const DEBOUNCE_MS = 250;
  * `true` pero `require` de paquetes Node lanza), devuelve `undefined`: los
  * botones pierden `ctx.run` pero el plugin carga igual.
  */
+/**
+ * Módulo `os` de Node para el «centro de datos» (CPU/RAM). Mismas guardas
+ * que `loadChildProcessExec`: en móvil o emulación móvil devuelve `null` y
+ * el widget sólo muestra hora + notas.
+ */
+function loadOsModule(): SystemSource | null {
+  if (!Platform.isDesktopApp || Platform.isMobile) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- os sólo existe en escritorio: se carga detrás de Platform.isDesktopApp y nunca en móvil.
+    return require("os") as SystemSource;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lector de la rama git para el «centro de datos»: lee `<dir>/.git/HEAD`
+ * con `fs` (sin lanzar `git`). Si `.git` es un fichero (worktree/submódulo)
+ * sigue su `gitdir:`. Sólo escritorio; en móvil devuelve `null`.
+ */
+function loadBranchReader(): BranchReader | null {
+  if (!Platform.isDesktopApp || Platform.isMobile) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- fs/path sólo existen en escritorio: se cargan detrás de Platform.isDesktopApp y nunca en móvil.
+    const fs = require("fs") as typeof import("fs");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- ídem.
+    const nodePath = require("path") as typeof import("path");
+    return async (dir) => {
+      try {
+        const dotGit = nodePath.join(dir, ".git");
+        const stat = await fs.promises.stat(dotGit);
+        let gitDir = dotGit;
+        if (stat.isFile()) {
+          const target = parseGitDirFile(await fs.promises.readFile(dotGit, "utf8"));
+          if (target === null) return null;
+          gitDir = nodePath.resolve(dir, target);
+        }
+        const head = await fs.promises.readFile(nodePath.join(gitDir, "HEAD"), "utf8");
+        return parseGitHead(head);
+      } catch {
+        return null;
+      }
+    };
+  } catch {
+    return null;
+  }
+}
+
 function loadChildProcessExec(): ExecFn | undefined {
   if (!Platform.isDesktopApp || Platform.isMobile) return undefined;
   try {

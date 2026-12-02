@@ -5,6 +5,11 @@ import type { ToolbarButtonRecord } from "../domain/toolbarButtons";
 import { ButtonRunner } from "./buttons/ButtonRunner";
 import type { ShellExec } from "./buttons/shellExec";
 import { renderToolbarButtons } from "./buttons/toolbarButtonsRail";
+import {
+  DataCenterWidget,
+  type BranchReader,
+  type SystemSource,
+} from "./dataCenter/DataCenterWidget";
 import type { PluginSettings } from "../settings";
 import type {
   CalendarEventRecord,
@@ -34,7 +39,11 @@ import {
   type DashboardSelection,
 } from "../domain/presentDashboard";
 import { attachLongPress } from "./longPress";
-import { expandOccurrences, type CalendarOccurrence } from "../domain/calendar";
+import {
+  expandOccurrences,
+  upcomingOccurrences,
+  type CalendarOccurrence,
+} from "../domain/calendar";
 import { getWeekStrip } from "../domain/weekStrip";
 import type {
   ProjectTaskRepository,
@@ -124,6 +133,8 @@ export class DashboardView extends ItemView {
   private buttonIssues: DashboardIssue[] = [];
   private lastProjects: ProjectRecord[] = [];
   private readonly buttonRunner: ButtonRunner;
+  /** Se crea una vez y se re-adjunta en cada render (no reinicia la animación). */
+  private dataCenter: DataCenterWidget | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -132,6 +143,8 @@ export class DashboardView extends ItemView {
     credentialsDeps: CredentialDeps,
     private readonly openCalendar: (isoDate?: string) => void,
     private readonly buttonDeps: ToolbarButtonDeps,
+    private readonly systemSource: SystemSource | null = null,
+    private readonly readBranch: BranchReader | null = null,
   ) {
     super(leaf);
     // The plugin's `app` field is already set by `super(leaf)`.
@@ -161,6 +174,15 @@ export class DashboardView extends ItemView {
     const path = this.selection.path;
     const project = this.lastProjects.find((p) => p.path === path);
     return project ? { path: project.path, title: project.title } : null;
+  }
+
+  /** Prop `path` (carpeta del repo en disco) del proyecto seleccionado. */
+  private currentRepoDir(): string | null {
+    if (this.selection.kind !== "project") return null;
+    const path = this.selection.path;
+    const project = this.lastProjects.find((p) => p.path === path);
+    const dir = project?.properties.path;
+    return typeof dir === "string" && dir.trim() !== "" ? dir.trim() : null;
   }
 
   getViewType(): string {
@@ -210,6 +232,8 @@ export class DashboardView extends ItemView {
 
   async onClose(): Promise<void> {
     this.clearMidnightTimer();
+    this.dataCenter?.destroy();
+    this.dataCenter = null;
     this.contentEl.empty();
   }
 
@@ -1136,6 +1160,64 @@ export class DashboardView extends ItemView {
       }
 
       cell.addEventListener("click", () => this.openCalendar(iso));
+    }
+
+    this.renderAgenda(calendar, events, today);
+
+    if (this.dataCenter === null) {
+      this.dataCenter = new DataCenterWidget(this.systemSource, this.readBranch);
+    }
+    this.dataCenter.setNoteCount(this.app.vault.getMarkdownFiles().length);
+    this.dataCenter.setRepoDir(this.currentRepoDir());
+    column.appendChild(this.dataCenter.el);
+  }
+
+  /**
+   * Agenda bajo la semana del mini-calendario: próximos eventos abiertos
+   * de los 7 días siguientes. Sólo se ve en escritorio (CSS), donde el
+   * calendario se estira y sin ella quedaba un hueco vacío.
+   */
+  private renderAgenda(
+    calendar: HTMLElement,
+    events: CalendarEventRecord[],
+    today: Date,
+  ): void {
+    const agenda = calendar.createDiv({ cls: "devhelper-calendar-agenda" });
+    const items = upcomingOccurrences(events, today, 7, 6);
+    if (items.length === 0) {
+      agenda.createDiv({
+        cls: "devhelper-calendar-agenda-empty",
+        text: "Sin eventos en los próximos 7 días",
+      });
+      return;
+    }
+    const todayIso = this.toIsoDate(today);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const tomorrowIso = this.toIsoDate(tomorrow);
+
+    for (const item of items) {
+      const iso = item.occurrenceDate;
+      const row = agenda.createEl("button", {
+        cls: "devhelper-calendar-agenda-item",
+        attr: { type: "button", title: item.event.title },
+      });
+      row.createSpan({
+        cls: `devhelper-calendar-dot devhelper-dot--${item.event.kind}`,
+      });
+      let when: string;
+      if (iso === todayIso) when = "Hoy";
+      else if (iso === tomorrowIso) when = "Mañana";
+      else {
+        const [y, m, d] = iso.split("-").map(Number);
+        when = new Date(y, m - 1, d)
+          .toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })
+          .replace(".", "");
+      }
+      const time = item.event.allDay ? "" : ` ${item.event.time ?? ""}`;
+      row.createSpan({ cls: "devhelper-calendar-agenda-when", text: `${when}${time}` });
+      row.createSpan({ cls: "devhelper-calendar-agenda-title", text: item.event.title });
+      row.addEventListener("click", () => this.openCalendar(iso));
     }
   }
 

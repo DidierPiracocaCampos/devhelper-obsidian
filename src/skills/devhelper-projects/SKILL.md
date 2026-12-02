@@ -56,6 +56,16 @@ description: "Crear, renombrar y listar proyectos (`type: project`) en este vaul
 obsidian property:set path="<projectsFolder>/<título>.md" name="favorite" value="true"
 ```
 
+## Receta: enlazar la carpeta del repo (rama git en el dashboard)
+
+La prop opcional `path` del hub es la carpeta del proyecto en disco. Si es un
+repo git, el «centro de datos» del dashboard muestra su rama actual (lee
+`<path>/.git/HEAD`, sólo escritorio) cuando el proyecto está seleccionado.
+
+```bash
+obsidian property:set path="<projectsFolder>/<título>.md" name="path" value="D:\proyects\<carpeta>"
+```
+
 ## Receta: listar proyectos
 
 ```bash

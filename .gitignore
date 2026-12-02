@@ -28,3 +28,6 @@ Thumbs.db
 
 # Config local de agentes
 .claude/
+
+# Maquetas del visual companion (brainstorming)
+.superpowers/

@@ -173,6 +173,27 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   orden determinista por día: `allDay primero → time → title case-insensitive → path`.
   `formatMonthLabel(year, month1_12)` da el nombre del mes en español con inicial
   mayúscula (mismo `Intl.DateTimeFormat("es-ES", { month: "long" })` que `weekStrip`).
+  `upcomingOccurrences(events, today, days, limit)` lista las ocurrencias abiertas
+  desde hoy (cruza meses/años, omite `done`), para la agenda del mini-calendario.
+- «Centro de datos» del rail (bajo el mini-calendario del dashboard):
+  `src/ui/dataCenter/DataCenterWidget.ts` — constelación de partículas en canvas
+  (pausa con pestaña oculta / hoja invisible, respeta `prefers-reduced-motion`),
+  reloj de píxeles HH:MM + segundos dentro de un visor HUD con esquinas, barras de 20
+  bloques CPU/RAM, pie `UPTIME` + nº de notas del vault y píldora violeta con la rama
+  git del proyecto seleccionado (prop `path` del hub; relee `.git/HEAD` cada 5 s;
+  `…` si es larga). **Se crea una vez por vista y se re-adjunta en cada `refresh()`**
+  (que vacía `contentEl`) para no reiniciar la animación; `onClose` lo destruye.
+  Puros y testeados: `src/domain/systemStats.ts` (`snapshotCpu`, `cpuPercent`,
+  `ramPercent`, `litBlocks`, `formatUptime`), `src/domain/pixelFont.ts` (fuente 4×6,
+  `pixelGlyph`) y `src/domain/gitBranch.ts` (`parseGitHead`, `parseGitDirFile`).
+  `main.ts` inyecta `os` (`loadOsModule`) y el lector de rama con `fs`
+  (`loadBranchReader`) como 7.º y 8.º parámetros de `DashboardView`, con las mismas
+  guardas que `loadChildProcessExec`: en móvil son `null` y sólo quedan hora + notas.
+  CSS: en escritorio (`≥901px`) el rail se estira, el widget crece hasta
+  `max-height: 200px` y el mini-calendario ocupa el resto (días como mini rectángulos
+  con número arriba y puntitos abajo, más la agenda `.devhelper-calendar-agenda`, que
+  sólo se ve en escritorio). El widget lleva `contain: inline-size` para no ensanchar
+  la columna.
 - `src/data/VaultAdapter.ts` — interface pura (`VaultNoteRef`, 11 métodos:
   `listMarkdownFiles`, `read`, `createFolder`, `createMarkdown`, `rename`,
   `processFrontMatter`, `resolveLink`, `listSubfolders`, `exists`, `renameFolder`,
@@ -348,7 +369,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   zoom, sin pista `Ctrl+K`) e `.is-phone` (filas en línea del modal apiladas; los
   modales no viven en la hoja y no les llega el contenedor).
 
-## Tests (`tests/`) — 346 en total, todos en verde
+## Tests (`tests/`) — 360 en total, todos en verde
 
 - `tests/settings.test.ts` — 26 tests (normalización de carpetas —incluidas las de
   calendario y `buttonsFolder`—, `allowButtonScripts` + preservación del material clave `credSaltB64`/`credVerifier` en
@@ -382,6 +403,11 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   umbral 500ms, tolerancia 10px, cancelación, dos dedos, tragado de click/contextmenu
   en 800ms, `contextmenu` nativo temprano (Android) que cancela el nuestro y detach.
 - `tests/responsive.test.ts` — 3 tests del límite 640/641 de `isCompactWidth`.
+- `tests/systemStats.test.ts` — 7 tests (CPU entre instantáneas, RAM, bloques
+  encendidos, formato de uptime).
+- `tests/pixelFont.test.ts` — 4 tests de la fuente de píxeles 4×6.
+- `tests/upcomingOccurrences.test.ts` — 3 tests (orden y cruce de año, `done` y
+  límite, recurrencias).
 - `tests/templates.test.ts` — 16 tests; cubre validación y aplicación de plantillas,
   incluida `calendar-event` (`evento.md`, propiedades fijas y estampado de `created`).
 - `tests/credentialsCrypto.test.ts` — 8 tests (formato `enc:v1`, round-trip AES-GCM,
@@ -498,7 +524,7 @@ un fallo de parseo inutiliza la skill.
 
 ```bash
 npm run typecheck   # debe quedar limpio
-npm test            # 346/346 verde
+npm test            # 360/360 verde
 npm run build       # emite main.js
 git status --short  # ver qué se va a commitear
 ```

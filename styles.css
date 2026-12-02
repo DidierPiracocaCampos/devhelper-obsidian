@@ -805,6 +805,252 @@
   align-self: start;
 }
 
+/* «Centro de datos» del rail: constelación en canvas + hora + chips.
+   Alto fijo por defecto; en escritorio (≥901px) se estira hasta llenar el
+   hueco bajo el mini-calendario (ver bloque @container del final). */
+.devhelper-datacenter {
+  position: relative;
+  flex: 0 0 auto;
+  height: 160px;
+  min-height: 150px;
+  overflow: hidden;
+  /* No aporta ancho propio: la columna la dimensiona el mini-calendario,
+     así una rama larga se recorta con «…» en vez de ensanchar el rail. */
+  contain: inline-size;
+  min-width: 0;
+  /* Se funde con el fondo del dashboard: sin caja, borde ni esquinas. */
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: color-mix(in oklab, #e8e8e8 70%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.devhelper-datacenter-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* Sin caja, las partículas se desvanecen hacia los lados en vez de
+     cortarse en seco contra el borde. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* Sombra superior: oscurece las partículas detrás de la hora. */
+.devhelper-datacenter-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: min(70px, 62%);
+  background: linear-gradient(180deg, rgba(23, 23, 23, 0.95) 0%, rgba(23, 23, 23, 0.75) 45%, rgba(23, 23, 23, 0) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.devhelper-datacenter-scrim--bottom {
+  top: auto;
+  bottom: 0;
+  height: min(60px, 50%);
+  background: linear-gradient(0deg, rgba(23, 23, 23, 0.9) 0%, rgba(23, 23, 23, 0) 100%);
+}
+
+.devhelper-datacenter-over {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+
+/* Hora a la izquierda, rama git del proyecto a la derecha (violeta). */
+.devhelper-datacenter-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.devhelper-datacenter-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border: 1px solid #a78bfa;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.1);
+  color: #a78bfa;
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.devhelper-datacenter-branch span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.devhelper-datacenter-branch-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.devhelper-datacenter-branch-icon svg {
+  width: 13px;
+  height: 13px;
+}
+/* Reloj de píxeles (fuente 4×6, ver src/domain/pixelFont.ts): HH:MM en
+   píxeles de 7px y los segundos en 3px, todo en blanco plano del theme. */
+.devhelper-datacenter-time {
+  --px: 7px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.devhelper-datacenter-pixglyph {
+  display: grid;
+  grid-template-columns: repeat(4, var(--px));
+  grid-template-rows: repeat(6, var(--px));
+}
+
+.devhelper-datacenter-pixglyph--sec {
+  --px: 3px;
+}
+
+.devhelper-datacenter-pixglyph:not(.devhelper-datacenter-pixglyph--sec) + .devhelper-datacenter-pixglyph--sec {
+  margin-left: 4px;
+}
+
+.devhelper-datacenter-pixcolon {
+  display: grid;
+  grid-template-rows: repeat(6, var(--px));
+  width: var(--px);
+}
+
+.devhelper-datacenter-pixglyph span,
+.devhelper-datacenter-pixcolon span {
+  width: var(--px);
+  height: var(--px);
+}
+
+.devhelper-datacenter-pixglyph span.is-on {
+  background: #e8e8e8;
+}
+
+.devhelper-datacenter-pixglyph--sec span.is-on {
+  background: #a3a3a1;
+}
+
+.devhelper-datacenter-pixcolon span.is-on {
+  background: #e8e8e8;
+  animation: devhelper-datacenter-blink 1s steps(1) infinite;
+}
+
+@keyframes devhelper-datacenter-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devhelper-datacenter-pixcolon span.is-on {
+    animation: none;
+  }
+}
+
+/* Visor HUD: cuatro esquinas fijas alrededor del reloj (sin animación). */
+.devhelper-datacenter-frame {
+  position: relative;
+  padding: 9px 11px;
+  flex: none;
+}
+
+.devhelper-datacenter-corner {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 0 solid #5a5a58;
+}
+
+.devhelper-datacenter-corner--tl { left: 0; top: 0; border-width: 2px 0 0 2px; }
+.devhelper-datacenter-corner--tr { right: 0; top: 0; border-width: 2px 2px 0 0; }
+.devhelper-datacenter-corner--bl { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
+.devhelper-datacenter-corner--br { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+
+/* Filas tipo consola: etiqueta · 20 bloques · valor. */
+.devhelper-datacenter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.devhelper-datacenter-row,
+.devhelper-datacenter-foot {
+  font-family: var(--font-monospace, "JetBrains Mono", Consolas, monospace);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: #a3a3a1;
+}
+
+.devhelper-datacenter-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.devhelper-datacenter-row b,
+.devhelper-datacenter-foot b {
+  color: #e8e8e8;
+  font-weight: 600;
+}
+
+.devhelper-datacenter-row b {
+  text-align: right;
+}
+
+.devhelper-datacenter-blocks {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 2px;
+  height: 8px;
+}
+
+.devhelper-datacenter-blocks span {
+  background: #262624;
+}
+
+.devhelper-datacenter-blocks--cpu span.is-on { background: oklch(55% 0.22 145); }
+.devhelper-datacenter-blocks--ram span.is-on { background: oklch(70% 0.2 265); }
+
+.devhelper-datacenter-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.devhelper-datacenter-foot-notes {
+  margin-left: auto;
+}
+
 .devhelper-calendar {
   display: flex;
   flex-direction: column;
@@ -818,6 +1064,73 @@
   background-color: #f4f4f5;
   border: 1px solid #f4f4f5;
   color: #111114;
+}
+
+/* Agenda de próximos eventos bajo la semana del mini-calendario. Oculta por
+   defecto: sólo aparece en escritorio (≥901px), donde el calendario se
+   estira para ocupar el alto libre del rail. */
+.devhelper-calendar .devhelper-calendar-agenda {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #e4e4e7;
+  overflow: hidden;
+}
+
+.devhelper-calendar .devhelper-calendar-agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: #111114;
+  font-size: 0.85em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.devhelper-calendar .devhelper-calendar-agenda-item:hover {
+  background: #e4e4e7;
+  background-color: #e4e4e7;
+}
+
+.devhelper-calendar-agenda-item .devhelper-calendar-dot {
+  flex: none;
+}
+
+.devhelper-calendar-agenda-when {
+  flex: none;
+  min-width: 4.5em;
+  color: #63636b;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.devhelper-calendar-agenda-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.devhelper-calendar-agenda-empty {
+  margin: auto 0;
+  text-align: center;
+  color: #63636b;
+  font-size: 0.85em;
 }
 
 .devhelper-calendar-header {
@@ -1497,6 +1810,10 @@
     background-color: transparent;
     border-radius: 0;
   }
+  .devhelper-calendar .devhelper-calendar-day:not(.is-today):hover {
+    background: #d4d4d8;
+    background-color: #d4d4d8;
+  }
 }
 
 /* --- Narrow layout -------------------------------------------------------- */
@@ -1757,6 +2074,49 @@
   }
   .devhelper-bottom-sections .devhelper-section {
     min-height: 0;
+  }
+  /* El rail baja hasta el final de la fila de tareas y el centro de datos
+     ocupa todo el alto que deje libre el mini-calendario. */
+  .devhelper-side-column {
+    align-self: stretch;
+    min-height: 0;
+  }
+  .devhelper-datacenter {
+    flex: 1 1 auto;
+    height: auto;
+    /* En pantallas altas no se estira más: hora y barras quedan juntas. */
+    max-height: 200px;
+  }
+  /* El mini-calendario ocupa el alto que deja el centro de datos. El hueco
+     extra lo llena la agenda de próximos eventos bajo la semana; los días
+     son mini rectángulos: número arriba, puntitos de eventos abajo. */
+  .devhelper-side-column .devhelper-calendar {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .devhelper-calendar .devhelper-calendar-agenda {
+    display: flex;
+  }
+  .devhelper-calendar .devhelper-calendar-day {
+    flex: 1 1 0;
+    width: auto;
+    height: 52px;
+    padding: 6px 0 8px;
+    justify-content: space-between;
+    border-radius: 10px;
+    background: #e4e4e7;
+    background-color: #e4e4e7;
+  }
+  .devhelper-calendar .devhelper-calendar-day.is-today {
+    border-radius: 10px;
+  }
+  .devhelper-calendar .devhelper-calendar-day:not(.is-today):hover {
+    background: #d4d4d8;
+    background-color: #d4d4d8;
+  }
+  .devhelper-calendar .devhelper-calendar-weekdays span {
+    flex: 1 1 0;
+    width: auto;
   }
   /* Las listas rellenan el alto de su sección y hacen scroll; sin el tope
      fijo de 260px, Archivos y Contraseña terminan a la misma altura. */
