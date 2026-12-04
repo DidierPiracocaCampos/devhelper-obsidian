@@ -31,3 +31,6 @@ Thumbs.db
 
 # Maquetas del visual companion (brainstorming)
 .superpowers/
+
+# Configuración local de la skill impeccable
+.impeccable/
