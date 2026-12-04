@@ -19,6 +19,8 @@ import {
   CalendarView,
   VIEW_TYPE_DEVHELPER_CALENDAR,
 } from "./ui/CalendarView";
+import { installSkills } from "./data/skillInstaller";
+import bundledSkills from "virtual:devhelper-skills";
 
 /**
  * DevHelper Dashboard - Obsidian plugin entry point.
@@ -86,6 +88,20 @@ export default class DevHelperDashboardPlugin extends Plugin {
     });
 
     this.addSettingTab(new SettingsTab(this, this, DEFAULT_SETTINGS));
+
+    // Skills de IA embebidas en main.js → `<plugin>/skills/`, vía la API
+    // del vault. Tras el layout para no retrasar el arranque; sólo escribe
+    // lo que cambió y un fallo nunca impide cargar el plugin.
+    this.app.workspace.onLayoutReady(() => {
+      const pluginDir =
+        this.manifest.dir ??
+        `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+      installSkills(this.app.vault.adapter, `${pluginDir}/skills`, bundledSkills).catch(
+        (error: unknown) => {
+          console.warn("DevHelper: no se pudieron instalar las skills de IA", error);
+        },
+      );
+    });
 
     this.registerView(
       VIEW_TYPE_DEVHELPER_DASHBOARD,

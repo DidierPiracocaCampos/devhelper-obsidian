@@ -74,9 +74,11 @@ Requires Obsidian **1.9.0** or newer (Bases).
 
 ### AI skills (optional)
 
-Each release ships `devhelper-skills.zip`: ten `SKILL.md` files (Spanish) that
-teach AI agents (Claude Code, OpenCode…) the plugin's data model. Unzip them into
-`<vault>/.claude/skills/` or wherever your agent loads skills from.
+The plugin bundles ten `SKILL.md` files (Spanish) that teach AI agents (Claude
+Code, OpenCode…) its data model. On load it writes them, through the vault API, to
+`<vault>/.obsidian/plugins/devhelper-dashboard/skills/` and refreshes them on every
+update. Copy or link that folder into `<vault>/.claude/skills/` or wherever your
+agent loads skills from.
 
 ### Companion theme
 
@@ -158,9 +160,11 @@ y el tiempo de bloqueo se cambian en **Ajustes → DevHelper Dashboard**.
 
 ### Skills de IA (opcional)
 
-Cada release incluye `devhelper-skills.zip` con diez `SKILL.md` que enseñan el
-modelo de datos del plugin a agentes de IA. Descomprímelo en
-`<vault>/.claude/skills/` o donde tu agente cargue skills.
+El plugin lleva dentro diez `SKILL.md` que enseñan su modelo de datos a agentes de
+IA. Al cargar los escribe, con la API del vault, en
+`<vault>/.obsidian/plugins/devhelper-dashboard/skills/` y los refresca en cada
+actualización. Copia o enlaza esa carpeta en `<vault>/.claude/skills/` o donde tu
+agente cargue skills.
 
 ### Theme
 

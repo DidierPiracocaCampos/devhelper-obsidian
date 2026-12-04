@@ -2,6 +2,7 @@ import esbuild from "esbuild";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "process";
+import { skillsVirtualModule } from "./scripts/skillsBundle.mjs";
 
 const prod = process.argv.includes("--production");
 
@@ -43,6 +44,9 @@ const buildOptions = {
   minify: prod,
   treeShaking: true,
   external: externalModules,
+  // Las skills de IA viajan dentro de main.js (la tienda sólo descarga
+  // main.js/manifest.json/styles.css); el plugin las escribe al cargar.
+  plugins: [skillsVirtualModule(skillsSource)],
   logLevel: "info"
 };
 

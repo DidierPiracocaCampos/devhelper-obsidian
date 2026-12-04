@@ -383,7 +383,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   zoom, sin pista `Ctrl+K`) e `.is-phone` (filas en línea del modal apiladas; los
   modales no viven en la hoja y no les llega el contenedor).
 
-## Tests (`tests/`) — 378 en total, todos en verde
+## Tests (`tests/`) — 383 en total, todos en verde
 
 - `tests/settings.test.ts` — 29 tests (normalización de carpetas —incluidas las de
   calendario y `buttonsFolder`—, `allowButtonScripts` + preservación del material clave `credSaltB64`/`credVerifier` en
@@ -451,6 +451,10 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
 - `tests/shellExec.test.ts` — 11 tests (móvil o sin `execImpl` rechaza, escritorio con `node -e`, código ≠ 0). `child_process.exec` se inyecta desde `main.ts` (`loadChildProcessExec`: sólo escritorio no móvil y en try/catch, porque la emulación móvil bloquea `require` de Node y tumbaba el plugin).
 - `tests/skills.test.mjs` — 3 tests (frontmatter de las 10 skills en `src/skills` y en
   el espejo `skills/`).
+- `tests/skillsBundle.test.mjs` — 2 tests (`collectSkillFiles` y bundle real de esbuild
+  que embebe las 10 skills vía `virtual:devhelper-skills`).
+- `tests/skillInstaller.test.ts` — 3 tests (crea carpetas, sólo reescribe lo que
+  cambió, conserva ficheros del usuario e ignora rutas con `..`).
 
 Los tests **no usan mocks** — usan un `VaultAdapter` en memoria que simula
 determinísticamente los métodos del API.
@@ -462,9 +466,15 @@ vault (`<vault>/.obsidian/plugins/devhelper-dashboard/skills/`). Las skills son
 semiactivas, en español, y enseñan el modelo de datos del plugin a IAs
 externas (no se cargan en el runtime del plugin).
 
-Fuente: `src/skills/devhelper-*/SKILL.md`. El paso de copia está en
-`esbuild.config.mjs`. El comando `npm run update:test-vault` también las
-publica en el vault de prueba.
+Fuente: `src/skills/devhelper-*/SKILL.md`. **Viajan dentro de `main.js`**: el
+plugin de esbuild de `scripts/skillsBundle.mjs` genera el módulo virtual
+`virtual:devhelper-skills` (ruta relativa → contenido, tipado en
+`src/types/virtual-skills.d.ts`) y `main.ts`, tras `onLayoutReady`, llama a
+`installSkills` (`src/data/skillInstaller.ts`, puro) que las escribe con
+`app.vault.adapter` en `<plugin>/skills/` sólo si cambian y nunca borra lo que
+añada el usuario. Así llegan también a quien instala desde la tienda (que sólo
+descarga main.js/manifest.json/styles.css). `esbuild.config.mjs` sigue copiando
+el espejo `skills/` y `npm run update:test-vault` lo publica en el vault de prueba.
 
 - `devhelper-dashboard` — núcleo: frontmatter universal, carpetas
   configurables, sanitización, regla Archivos/General, política de borrado,
@@ -539,7 +549,7 @@ un fallo de parseo inutiliza la skill.
 
 ```bash
 npm run typecheck   # debe quedar limpio
-npm test            # 378/378 verde
+npm test            # 383/383 verde
 npm run build       # emite main.js
 git status --short  # ver qué se va a commitear
 ```
@@ -558,8 +568,9 @@ git push origin master --follow-tags
 ```
 
 El release adjunta `main.js`, `manifest.json` y `styles.css`. `minAppVersion` es 1.9.0
-porque el plugin siembra archivos `.base` (Bases). La carpeta `skills/` NO viaja por
-la tienda de Obsidian (solo distribuye esos tres archivos).
+porque el plugin siembra archivos `.base` (Bases). La tienda sólo distribuye esos tres
+archivos: las skills van embebidas en `main.js` (ver «Skills de IA distribuidas»),
+sin zip aparte (la revisión de Obsidian marca los assets extra).
 
 ## Habilidades (skills) cargadas en este harness
 
