@@ -50,11 +50,62 @@ describe("dashboard: base de container queries", () => {
       /^@container devhelper-dashboard \(min-width: 901px\)$/,
     );
     expect(decls(ruleBody(desktop, ".devhelper-dashboard-root"))).toContain(
-      "grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr) auto",
+      "grid-template-rows: auto minmax(auto, 3fr) minmax(200px, 2fr) auto",
     );
     expect(
       decls(ruleBodyContaining(desktop, ".devhelper-credential-list")),
     ).toContain("max-height: none");
+  });
+
+  test("escritorio: el rail fija el mínimo y el calendario no encoge", () => {
+    const desktop = onlyAtRule(
+      dashboard,
+      /^@container devhelper-dashboard \(min-width: 901px\)$/,
+    );
+    expect(decls(ruleBody(desktop, ".devhelper-side-column"))).toContain(
+      "min-height: auto",
+    );
+    expect(
+      decls(ruleBody(desktop, ".devhelper-side-column .devhelper-calendar")),
+    ).toContain("flex: 1 0 auto");
+    expect(
+      decls(ruleBody(desktop, ".devhelper-calendar .devhelper-calendar-agenda")),
+    ).toEqual(expect.arrayContaining(["flex: 1 1 0", "flex-flow: column wrap"]));
+  });
+
+  test("escritorio: chips y buscador comparten una sola fila", () => {
+    const desktop = onlyAtRule(
+      dashboard,
+      /^@container devhelper-dashboard \(min-width: 901px\)$/,
+    );
+    expect(decls(ruleBody(desktop, ".devhelper-topbar"))).toContain(
+      "flex-wrap: nowrap",
+    );
+    expect(decls(ruleBody(desktop, ".devhelper-chip-list"))).toEqual(
+      expect.arrayContaining(["flex-wrap: nowrap", "overflow-x: auto"]),
+    );
+  });
+
+  test("flechas «‹ ›» de favoritos: ocultas salvo con chips fuera de vista", () => {
+    expect(decls(ruleBody(dashboard, ".devhelper-chip-list .devhelper-chip-nav"))).toEqual(
+      expect.arrayContaining(["display: none", "position: sticky"]),
+    );
+    expect(
+      decls(
+        ruleBodyContaining(
+          dashboard,
+          ".devhelper-chip-list.has-more-right .devhelper-chip-nav--next",
+        ),
+      ),
+    ).toContain("display: inline-flex");
+    expect(
+      decls(
+        ruleBodyContaining(
+          dashboard,
+          ".devhelper-chip-list.has-more-left .devhelper-chip-nav--prev",
+        ),
+      ),
+    ).toContain("display: inline-flex");
   });
 });
 

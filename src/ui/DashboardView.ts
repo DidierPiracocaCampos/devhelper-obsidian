@@ -40,6 +40,13 @@ import {
 } from "../domain/presentDashboard";
 import { attachLongPress } from "./longPress";
 import {
+  CHIP_NAV_WIDTH,
+  chipPageTarget,
+  SmoothHorizontalScroller,
+  type ChipBox,
+  type ChipViewport,
+} from "./chipScroll";
+import {
   expandOccurrences,
   upcomingOccurrences,
   type CalendarOccurrence,
@@ -135,6 +142,8 @@ export class DashboardView extends ItemView {
   private readonly buttonRunner: ButtonRunner;
   /** Se crea una vez y se re-adjunta en cada render (no reinicia la animación). */
   private dataCenter: DataCenterWidget | null = null;
+  /** Vigila el ancho de la fila de favoritos para mostrar/ocultar «‹ ›». */
+  private chipNavObserver: ResizeObserver | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -239,6 +248,8 @@ export class DashboardView extends ItemView {
     this.clearMidnightTimer();
     this.dataCenter?.destroy();
     this.dataCenter = null;
+    this.chipNavObserver?.disconnect();
+    this.chipNavObserver = null;
     this.contentEl.empty();
   }
 
@@ -491,6 +502,119 @@ export class DashboardView extends ItemView {
     });
     setIcon(addChip, "plus");
     addChip.addEventListener("click", () => void this.openAddFavorite());
+
+    // 4. Flechas «‹ ›» que avisan de que hay más proyectos fuera de vista.
+    //    Viven dentro de la fila (pegadas a cada borde con `sticky`) y sólo
+    //    se muestran cuando hay chips ocultos hacia ese lado.
+    //    Se superponen a los chips sin ocupar sitio (margen negativo en CSS),
+    //    así aparecer/desaparecer no desplaza la fila.
+    const chips = Array.from(
+      chipList.querySelectorAll<HTMLElement>(".devhelper-chip"),
+    );
+    const scroller = new SmoothHorizontalScroller(
+      chipList,
+      window,
+      () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    /** Cajas de los chips en coordenadas del contenido (independientes del scroll). */
+    const chipBoxes = (): ChipBox[] => {
+      const list = chipList.getBoundingClientRect();
+      return chips.map((chip) => {
+        const r = chip.getBoundingClientRect();
+        const left = r.left - list.left + chipList.scrollLeft;
+        return { left, right: left + r.width };
+      });
+    };
+    const viewport = (scrollLeft: number): ChipViewport => ({
+      scrollLeft,
+      clientWidth: chipList.clientWidth,
+      maxScroll: Math.max(0, chipList.scrollWidth - chipList.clientWidth),
+      // Tras moverse, ambas flechas pueden verse: se reserva su hueco.
+      insetLeft: CHIP_NAV_WIDTH,
+      insetRight: addChip.offsetWidth + CHIP_NAV_WIDTH,
+    });
+
+    const makeNav = (dir: "prev" | "next"): HTMLButtonElement => {
+      const btn = createEl("button", {
+        cls: `devhelper-chip-nav devhelper-chip-nav--${dir}`,
+        attr: { type: "button", tabindex: "-1" },
+      });
+      setIcon(btn, dir === "prev" ? "chevron-left" : "chevron-right");
+      btn.addEventListener("click", () => {
+        // Encadena clics rápidos: parte del destino pendiente, no del actual.
+        const from = scroller.animating ? scroller.pendingTarget : chipList.scrollLeft;
+        scroller.scrollTo(chipPageTarget(chipBoxes(), viewport(from), dir));
+      });
+      return btn;
+    };
+    const prevNav = makeNav("prev");
+    const nextNav = makeNav("next");
+    chipList.prepend(prevNav);
+    chipList.insertBefore(nextNav, addChip);
+
+    const updateChipNav = (): void => {
+      const max = chipList.scrollWidth - chipList.clientWidth;
+      const hasLeft = max > 1 && chipList.scrollLeft > 1;
+      const hasRight = max > 1 && chipList.scrollLeft < max - 1;
+      chipList.toggleClass("has-more-left", hasLeft);
+      chipList.toggleClass("has-more-right", hasRight);
+      // Cuántos proyectos quedan (aunque sea en parte) fuera de la zona útil
+      // entre las flechas y el «+» pegados, para el `aria-label`.
+      const list = chipList.getBoundingClientRect();
+      const start = list.left + (hasLeft ? CHIP_NAV_WIDTH : 0);
+      const end =
+        list.right - addChip.offsetWidth - (hasRight ? CHIP_NAV_WIDTH : 0);
+      let hiddenLeft = 0;
+      let hiddenRight = 0;
+      for (const chip of chips) {
+        const r = chip.getBoundingClientRect();
+        if (r.left < start - 1) hiddenLeft++;
+        else if (r.right > end + 1) hiddenRight++;
+      }
+      prevNav.setAttr("aria-label", `${hiddenLeft} proyectos más a la izquierda`);
+      nextNav.setAttr("aria-label", `${hiddenRight} proyectos más a la derecha`);
+    };
+    chipList.addEventListener("scroll", updateChipNav, { passive: true });
+    this.chipNavObserver?.disconnect();
+    this.chipNavObserver = new ResizeObserver(updateChipNav);
+    this.chipNavObserver.observe(chipList);
+
+    // En escritorio los chips comparten fila con el buscador y, si no caben,
+    // hacen scroll horizontal (sin barra). Con ratón no hay gesto lateral:
+    // la rueda vertical desplaza la fila, suavizada. Sólo se intercepta si
+    // hay desborde, así en una fila holgada la rueda sigue moviendo la página.
+    chipList.addEventListener(
+      "wheel",
+      (evt) => {
+        if (chipList.scrollWidth <= chipList.clientWidth) return;
+        if (Math.abs(evt.deltaY) <= Math.abs(evt.deltaX)) {
+          scroller.stop(); // gesto lateral nativo del trackpad: manda él
+          return;
+        }
+        evt.preventDefault();
+        const unit = evt.deltaMode === 1 ? 16 : evt.deltaMode === 2 ? chipList.clientWidth : 1;
+        scroller.scrollBy(evt.deltaY * unit);
+      },
+      { passive: false },
+    );
+
+    // Cada render recrea la fila con scroll 0: si el chip seleccionado cae
+    // fuera, se coloca de golpe (sin animar) entero junto a «›».
+    const selectedChip = chipList.querySelector<HTMLElement>(
+      ".devhelper-chip.is-selected",
+    );
+    window.requestAnimationFrame(() => {
+      if (selectedChip !== null) {
+        const index = chips.indexOf(selectedChip);
+        const box = chipBoxes()[index];
+        const view = viewport(0);
+        const visibleEnd = view.clientWidth - view.insetRight;
+        if (box !== undefined && box.right > visibleEnd) {
+          chipList.scrollLeft = Math.min(view.maxScroll, box.right - visibleEnd);
+        }
+      }
+      updateChipNav();
+    });
   }
 
   /**

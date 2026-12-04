@@ -192,6 +192,156 @@
   height: 16px;
 }
 
+/* Cuando la fila de favoritos hace scroll (escritorio y teléfono), el «+»
+   queda pegado al borde derecho y unas flechas «‹ ›» avisan de que hay más
+   proyectos fuera de vista. Su fondo es el del lienzo, heredado por topbar →
+   fila (un theme puede repintar la raíz, así que no se fija un color), y
+   los chips pasan por debajo sin degradados. */
+.devhelper-topbar,
+.devhelper-chip-list {
+  background-color: inherit;
+}
+
+.devhelper-chip-list .devhelper-chip-add,
+.devhelper-chip-list .devhelper-chip-add:hover {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 36px;
+  background: inherit;
+  background-color: inherit;
+}
+
+.devhelper-chip-list .devhelper-chip-nav {
+  display: none;
+  position: sticky;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 36px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  /* Glifo suelto, mismo lenguaje que el «+»: sin caja ni círculo. Sólo el
+     fondo del lienzo (heredado) tapa los chips que pasan por detrás. */
+  background: inherit;
+  background-color: inherit;
+  color: var(--text-muted);
+  cursor: pointer;
+  /* Oculta = transparente y un poco desplazada hacia su borde; la transición
+     de este estado es la de SALIDA (más lenta que la entrada, para que se
+     note que ya no queda nada por ese lado). `display` discreto deja que el
+     fundido termine antes de retirarla. */
+  opacity: 0;
+  transition:
+    color 120ms ease-out,
+    opacity 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    translate 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    display 360ms allow-discrete;
+}
+
+.devhelper-chip-list .devhelper-chip-nav--prev {
+  translate: -6px 0;
+}
+
+.devhelper-chip-list .devhelper-chip-nav--next {
+  translate: 6px 0;
+}
+
+/* Visible: entrada rápida con ease-out. */
+.devhelper-chip-list.has-more-left > .devhelper-chip-nav--prev,
+.devhelper-chip-list.has-more-right > .devhelper-chip-nav--next {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    color 120ms ease-out,
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 200ms allow-discrete;
+}
+
+@starting-style {
+  .devhelper-chip-list.has-more-left > .devhelper-chip-nav--prev {
+    opacity: 0;
+    translate: -6px 0;
+  }
+  .devhelper-chip-list.has-more-right > .devhelper-chip-nav--next {
+    opacity: 0;
+    translate: 6px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devhelper-chip-list .devhelper-chip-nav,
+  .devhelper-chip-list.has-more-left > .devhelper-chip-nav--prev,
+  .devhelper-chip-list.has-more-right > .devhelper-chip-nav--next {
+    translate: none;
+    transition: none;
+  }
+}
+
+/* Fundido en la esquina: una franja del color del lienzo (heredado, sigue
+   al theme) que se desvanece hacia dentro con `mask-image`, con el lado
+   interior redondeado como los chips. Sólo existe con proyectos por ese lado. */
+.devhelper-chip-list .devhelper-chip-nav::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background-color: inherit;
+  pointer-events: none;
+}
+
+.devhelper-chip-list .devhelper-chip-nav--prev::after {
+  left: 100%;
+  border-radius: 0 999px 999px 0;
+  -webkit-mask-image: linear-gradient(to right, #000 15%, transparent);
+  mask-image: linear-gradient(to right, #000 15%, transparent);
+}
+
+.devhelper-chip-list .devhelper-chip-nav--next::after {
+  right: 100%;
+  border-radius: 999px 0 0 999px;
+  -webkit-mask-image: linear-gradient(to left, #000 15%, transparent);
+  mask-image: linear-gradient(to left, #000 15%, transparent);
+}
+
+.devhelper-chip-list .devhelper-chip-nav:hover {
+  background: inherit;
+  background-color: inherit;
+  box-shadow: none;
+  color: var(--text-normal);
+}
+
+.devhelper-chip-list .devhelper-chip-nav svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Margen negativo = ancho + `gap` de la fila: la flecha se superpone a los
+   chips sin ocupar sitio, así aparecer no desplaza la fila. */
+.devhelper-chip-list .devhelper-chip-nav--prev {
+  left: 0;
+  margin-right: -28px;
+}
+
+/* Justo a la izquierda del «+» pegado (32px; 40px con puntero táctil). */
+.devhelper-chip-list .devhelper-chip-nav--next {
+  right: 32px;
+  margin-left: -28px;
+}
+
+.devhelper-chip-list.has-more-left .devhelper-chip-nav--prev,
+.devhelper-chip-list.has-more-right .devhelper-chip-nav--next {
+  display: inline-flex;
+}
+
 /* --- Round icon buttons --------------------------------------------------- */
 .devhelper-icon-button {
   width: 32px;
@@ -1991,6 +2141,12 @@
   .devhelper-calendar .devhelper-calendar-header .devhelper-calendar-nav-today {
     min-height: 40px;
   }
+  .devhelper-chip-list .devhelper-chip-nav {
+    min-height: 40px;
+  }
+  .devhelper-chip-list .devhelper-chip-nav--next {
+    right: 40px;
+  }
 }
 
 @container devhelper-dashboard (max-width: 380px) {
@@ -2058,9 +2214,41 @@
    hace scroll por dentro; `minmax(0, …)` impide que el contenido estire
    la fila. */
 @container devhelper-dashboard (min-width: 901px) {
+  /* Mínimos de fila (zoom alto / hoja baja): la de tareas nunca baja del
+     alto natural del rail (`auto` = mini-calendario + centro de datos; tareas
+     y herramientas son contenedores de scroll y su mínimo automático es 0),
+     y la inferior no baja de 200px. Si no cabe, la vista hace scroll en vez
+     de encoger el calendario bajo el centro de datos. */
   .devhelper-dashboard-root {
-    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr) auto;
+    grid-template-rows: auto minmax(auto, 3fr) minmax(200px, 2fr) auto;
     align-content: stretch;
+  }
+  /* Favoritos y buscador comparten siempre una fila: los chips que no
+     caben se desplazan en horizontal (rueda o arrastre, sin barra) y el
+     buscador encoge hasta 200px antes de ceder. */
+  .devhelper-topbar {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .devhelper-chip-list {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .devhelper-chip-list::-webkit-scrollbar {
+    display: none;
+  }
+  .devhelper-chip-list .devhelper-chip {
+    flex: 0 0 auto;
+  }
+  .devhelper-topbar-controls {
+    flex: 0 1 340px;
+    min-width: 200px;
+  }
+  .devhelper-topbar-controls .devhelper-search-wrap {
+    width: 100%;
   }
   /* Muchos botones de usuario no deben estirar la fila de tareas. */
   .devhelper-toolbar-rail {
@@ -2073,13 +2261,14 @@
     min-height: 0;
   }
   .devhelper-bottom-sections .devhelper-section {
-    min-height: 0;
+    min-height: 200px;
   }
   /* El rail baja hasta el final de la fila de tareas y el centro de datos
-     ocupa todo el alto que deje libre el mini-calendario. */
+     ocupa todo el alto que deje libre el mini-calendario. Su mínimo es su
+     contenido (`auto`): es lo que fija el mínimo de la fila de tareas. */
   .devhelper-side-column {
     align-self: stretch;
-    min-height: 0;
+    min-height: auto;
   }
   .devhelper-datacenter {
     flex: 1 1 auto;
@@ -2090,12 +2279,42 @@
   /* El mini-calendario ocupa el alto que deja el centro de datos. El hueco
      extra lo llena la agenda de próximos eventos bajo la semana; los días
      son mini rectángulos: número arriba, puntitos de eventos abajo. */
+  /* El calendario no encoge por debajo de cabecera + semana (antes
+     `min-height: 0` lo aplastaba bajo el centro de datos con zoom alto). */
   .devhelper-side-column .devhelper-calendar {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     min-height: 0;
   }
+  /* La agenda sólo toma el hueco sobrante (base 0). Columna con `wrap`:
+     una entrada que no cabe entera salta a una segunda columna fuera de
+     vista (overflow hidden) en vez de verse cortada por la mitad. La línea
+     separadora es el `::before`, para que no deje 9px de borde+padding
+     cuando no hay hueco. */
   .devhelper-calendar .devhelper-calendar-agenda {
     display: flex;
+    flex: 1 1 0;
+    flex-flow: column wrap;
+    align-content: flex-start;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .devhelper-calendar .devhelper-calendar-agenda::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 100%;
+    height: 0;
+    margin: 6px 0 8px;
+    border-top: 1px solid #e4e4e7;
+  }
+  .devhelper-calendar .devhelper-calendar-agenda > * {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .devhelper-calendar .devhelper-calendar-agenda .devhelper-calendar-agenda-empty {
+    margin: 0;
+    padding: 6px 0;
   }
   .devhelper-calendar .devhelper-calendar-day {
     flex: 1 1 0;

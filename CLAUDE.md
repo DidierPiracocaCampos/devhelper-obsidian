@@ -371,8 +371,8 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   «hoy» se pinta con `radial-gradient(circle closest-side…)` para seguir redondo);
   `≤640px` una columna (tareas `60vh–75vh` con scroll interno; Archivos/Contraseña `flex: 0 0 auto`, `min-height: 200px`), chips de favoritos en una fila con scroll horizontal,
   buscador a fila completa sin pista `Ctrl+K`, padding inferior con
-  `env(safe-area-inset-bottom)`; `≤380px` tarjetas apiladas (salvo Archivos y credenciales bloqueadas, que siguen en fila; con badge el título toma su propia línea vía `:has(.devhelper-task-project-badge)`). Escritorio (`@container (min-width: 901px)`) cabe en la hoja sin scroll:
-  `auto minmax(0, 3fr) minmax(0, 2fr) auto` (tareas 60%, Archivos + Contraseña 40%, listas
+  `env(safe-area-inset-bottom)`; `≤380px` tarjetas apiladas (salvo Archivos y credenciales bloqueadas, que siguen en fila; con badge el título toma su propia línea vía `:has(.devhelper-task-project-badge)`). Escritorio (`@container (min-width: 901px)`) cabe en la hoja sin scroll mientras haya alto:
+  `auto minmax(auto, 3fr) minmax(200px, 2fr) auto` (tareas 60%, Archivos + Contraseña 40%; con zoom alto u hoja baja la fila de tareas no baja del alto natural del rail —calendario `flex: 1 0 auto`, agenda en columna `wrap` que oculta entradas enteras— ni la inferior de 200px, y la vista hace scroll; chips de favoritos y buscador comparten una fila, chips con scroll horizontal por rueda, «+» `sticky` a la derecha, flechas «‹ ›» (`.devhelper-chip-nav`, glifos sueltos superpuestos sin ocupar sitio, clases `has-more-left|right` vía `ResizeObserver` + scroll, entrada 200ms y salida 360ms) con fundido del color del lienzo en la esquina, que sólo aparecen si hay proyectos ocultos hacia ese lado; cada clic pasa una página: el chip cortado queda junto a la flecha contraria, entran todos los que quepan y el último se alinea entero con el borde (`chipPageTarget` en `src/ui/chipScroll.ts`) y rueda + flechas se animan con `SmoothHorizontalScroller` (ease-out independiente de los Hz, respeta `prefers-reduced-motion`), y el chip seleccionado se desplaza a la vista; listas
   `flex: 1` con scroll interno y sin tope de 260px). Calendario: `≤640px` celdas cuadradas (`aspect-ratio: 1` con
   `width: 100%` y `height: auto` — Obsidian fija `height` en los botones y anularía
   el ratio), número centrado y puntitos de 5px; `≤480px` «Nuevo» queda como «+»
@@ -383,7 +383,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   zoom, sin pista `Ctrl+K`) e `.is-phone` (filas en línea del modal apiladas; los
   modales no viven en la hoja y no les llega el contenedor).
 
-## Tests (`tests/`) — 366 en total, todos en verde
+## Tests (`tests/`) — 377 en total, todos en verde
 
 - `tests/settings.test.ts` — 29 tests (normalización de carpetas —incluidas las de
   calendario y `buttonsFolder`—, `allowButtonScripts` + preservación del material clave `credSaltB64`/`credVerifier` en
@@ -406,7 +406,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   cuerpo, saltos, limpieza de Markdown, recorte) y su paso por `parseProjectTaskNote`.
 - `tests/weekStrip.test.ts` — 5 tests; cubre semana ISO, transición de mes,
   `monthLabel` y marca exacta de `isToday`.
-- `tests/styles.dashboard-responsive.test.ts` — 17 tests y
+- `tests/styles.dashboard-responsive.test.ts` — 20 tests y
   `tests/styles.calendar-responsive.test.ts` — 16 tests: contrato del CSS responsive
   (contenedor declarado en la hoja, cero `@media` de ancho en cada sección, reglas
   exactas por escalón, `pointer: coarse`, `.is-mobile`/`.is-phone`). Leen `styles.css`
@@ -417,6 +417,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   umbral 500ms, tolerancia 10px, cancelación, dos dedos, tragado de click/contextmenu
   en 800ms, `contextmenu` nativo temprano (Android) que cancela el nuestro y detach.
 - `tests/responsive.test.ts` — 3 tests del límite 640/641 de `isCompactWidth`.
+- `tests/chipScroll.test.ts` — 8 tests (destino por páginas de las flechas de favoritos, `easeFactor` independiente de los Hz y `SmoothHorizontalScroller`: ease-out, acumulación de rueda, movimiento reducido).
 - `tests/systemStats.test.ts` — 7 tests (CPU entre instantáneas, RAM, bloques
   encendidos, formato de uptime).
 - `tests/pixelFont.test.ts` — 4 tests de la fuente de píxeles 4×6.
@@ -538,7 +539,7 @@ un fallo de parseo inutiliza la skill.
 
 ```bash
 npm run typecheck   # debe quedar limpio
-npm test            # 366/366 verde
+npm test            # 377/377 verde
 npm run build       # emite main.js
 git status --short  # ver qué se va a commitear
 ```
