@@ -244,3 +244,11 @@ describe("dashboard: «hoy» del mini-calendario sigue redondo", () => {
     expect(today).toContain("background-color: transparent");
   });
 });
+
+describe("styles.css: lint de la revisión de Obsidian", () => {
+  // La revisión de community.obsidian.md marca `:has` por invalidación amplia
+  // de selectores; las etiquetas usan la clase `has-badges` en su lugar.
+  test("sin la pseudo-clase :has", () => {
+    expect(raw).not.toMatch(/:has\(/);
+  });
+});

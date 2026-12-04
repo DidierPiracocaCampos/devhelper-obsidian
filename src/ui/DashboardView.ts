@@ -970,6 +970,9 @@ export class DashboardView extends ItemView {
     titleEl.addEventListener("click", () => this.openNote(task.path));
 
     if (projectTitle !== undefined) {
+      // `has-badges` sustituye a `:has(.devhelper-task-project-badge)` en el
+      // CSS (la revisión de Obsidian desaconseja `:has` por rendimiento).
+      titleRow.addClass("has-badges");
       titleRow.createSpan({
         cls: "devhelper-task-project-badge",
         text: projectTitle,
@@ -1043,6 +1046,7 @@ export class DashboardView extends ItemView {
     });
     titleEl.addEventListener("click", () => this.openNote(note.path));
 
+    titleRow.addClass("has-badges");
     titleRow.createSpan({
       cls: "devhelper-task-project-badge devhelper-note-badge",
       text: "Nota",

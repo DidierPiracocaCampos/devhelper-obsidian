@@ -371,7 +371,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   «hoy» se pinta con `radial-gradient(circle closest-side…)` para seguir redondo);
   `≤640px` una columna (tareas `60vh–75vh` con scroll interno; Archivos/Contraseña `flex: 0 0 auto`, `min-height: 200px`), chips de favoritos en una fila con scroll horizontal,
   buscador a fila completa sin pista `Ctrl+K`, padding inferior con
-  `env(safe-area-inset-bottom)`; `≤380px` tarjetas apiladas (salvo Archivos y credenciales bloqueadas, que siguen en fila; con badge el título toma su propia línea vía `:has(.devhelper-task-project-badge)`). Escritorio (`@container (min-width: 901px)`) cabe en la hoja sin scroll mientras haya alto:
+  `env(safe-area-inset-bottom)`; `≤380px` tarjetas apiladas (salvo Archivos y credenciales bloqueadas, que siguen en fila; con badge el título toma su propia línea vía la clase `has-badges` que la vista pone en `.devhelper-task-title-row`; nada de `:has`, que la revisión de Obsidian marca por rendimiento). Escritorio (`@container (min-width: 901px)`) cabe en la hoja sin scroll mientras haya alto:
   `auto minmax(auto, 3fr) minmax(200px, 2fr) auto` (tareas 60%, Archivos + Contraseña 40%; con zoom alto u hoja baja la fila de tareas no baja del alto natural del rail —calendario `flex: 1 0 auto`, agenda en columna `wrap` que oculta entradas enteras— ni la inferior de 200px, y la vista hace scroll; chips de favoritos y buscador comparten una fila, chips con scroll horizontal por rueda, «+» `sticky` a la derecha, flechas «‹ ›» (`.devhelper-chip-nav`, glifos sueltos superpuestos sin ocupar sitio, clases `has-more-left|right` vía `ResizeObserver` + scroll, entrada 200ms y salida 360ms) con fundido del color del lienzo en la esquina, que sólo aparecen si hay proyectos ocultos hacia ese lado; cada clic pasa una página: el chip cortado queda junto a la flecha contraria, entran todos los que quepan y el último se alinea entero con el borde (`chipPageTarget` en `src/ui/chipScroll.ts`) y rueda + flechas se animan con `SmoothHorizontalScroller` (ease-out independiente de los Hz, respeta `prefers-reduced-motion`), y el chip seleccionado se desplaza a la vista; listas
   `flex: 1` con scroll interno y sin tope de 260px). Calendario: `≤640px` celdas cuadradas (`aspect-ratio: 1` con
   `width: 100%` y `height: auto` — Obsidian fija `height` en los botones y anularía
@@ -383,7 +383,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   zoom, sin pista `Ctrl+K`) e `.is-phone` (filas en línea del modal apiladas; los
   modales no viven en la hoja y no les llega el contenedor).
 
-## Tests (`tests/`) — 377 en total, todos en verde
+## Tests (`tests/`) — 378 en total, todos en verde
 
 - `tests/settings.test.ts` — 29 tests (normalización de carpetas —incluidas las de
   calendario y `buttonsFolder`—, `allowButtonScripts` + preservación del material clave `credSaltB64`/`credVerifier` en
@@ -406,7 +406,7 @@ Después de cualquier cambio, ejecuta **typecheck + test + build** antes de comp
   cuerpo, saltos, limpieza de Markdown, recorte) y su paso por `parseProjectTaskNote`.
 - `tests/weekStrip.test.ts` — 5 tests; cubre semana ISO, transición de mes,
   `monthLabel` y marca exacta de `isToday`.
-- `tests/styles.dashboard-responsive.test.ts` — 20 tests y
+- `tests/styles.dashboard-responsive.test.ts` — 21 tests y
   `tests/styles.calendar-responsive.test.ts` — 16 tests: contrato del CSS responsive
   (contenedor declarado en la hoja, cero `@media` de ancho en cada sección, reglas
   exactas por escalón, `pointer: coarse`, `.is-mobile`/`.is-phone`). Leen `styles.css`
@@ -539,7 +539,7 @@ un fallo de parseo inutiliza la skill.
 
 ```bash
 npm run typecheck   # debe quedar limpio
-npm test            # 377/377 verde
+npm test            # 378/378 verde
 npm run build       # emite main.js
 git status --short  # ver qué se va a commitear
 ```

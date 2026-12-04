@@ -2162,13 +2162,15 @@
   }
   /* Las etiquetas (Nota, proyecto) dejaban el título en «Pl…»: el título
      toma su propia línea y las etiquetas bajan a la siguiente. */
-  .devhelper-task-title-row:has(.devhelper-task-project-badge) {
+  /* `has-badges` lo pone la vista al añadir etiquetas (en vez de la pseudo-clase relacional, que la
+     revisión de Obsidian desaconseja por rendimiento). */
+  .devhelper-task-title-row.has-badges {
     flex-wrap: wrap;
     row-gap: 4px;
   }
   /* Sólo con etiquetas: en Archivos/Contraseña la fila es icono + nombre
      y el icono quedaría solo en una línea. */
-  .devhelper-task-title-row:has(.devhelper-task-project-badge) .devhelper-task-title {
+  .devhelper-task-title-row.has-badges .devhelper-task-title {
     flex: 1 1 100%;
   }
   /* Archivos: dos botones pequeños caben junto al nombre; apilar la
